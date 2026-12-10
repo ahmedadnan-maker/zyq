@@ -350,9 +350,11 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:40px}
     <div class="editor" style="margin-top:0;margin-bottom:16px">
       <div class="form">
         <div class="field"><label>اسم المتدرب</label><input id="tName" placeholder="الاسم الكامل"></div>
-        <div class="field"><label>الدورة</label><select id="tCourse"></select></div>
+        <div class="field"><label>الدورة</label><input id="tCourse" list="tCourseList" placeholder="اكتب أو اختر اسم الدورة"><datalist id="tCourseList"></datalist></div>
         <div class="field"><label>الدرجة (من 100)</label><input id="tGrade" type="number" min="0" max="100" placeholder="95"></div>
-        <div class="actions"><button class="btn btn-primary sm" onclick="addTrainee()">➕ إضافة متدرب</button></div>
+        <div class="actions"><button class="btn btn-primary sm" onclick="addTrainee()">➕ إضافة متدرب</button>
+        <button class="btn gold sm" onclick="previewCert('ar')">👁️ معاينة الشهادة (عربي)</button>
+        <button class="btn btn-ghost sm" onclick="previewCert('en')">👁️ EN</button></div>
       </div>
     </div>
     <p class="msg" id="trMsg" style="text-align:right"></p>
@@ -420,8 +422,9 @@ function renderCourses(){
   p.innerHTML=PATHS.map(x=>'<div class="path"><h4>'+esc(x.t)+'</h4><div class="seq">'+x.seq.map((n,i)=>(i?'<span>←</span>':'')+'<b>'+n+'</b>').join('')+'</div></div>').join('');
   const sel=document.getElementById('regCourse');sel.innerHTML='<option value="">— اختر الدورة —</option>';
   COURSES.forEach(c=>{const o=document.createElement('option');o.textContent=c.en_title+' — '+c.ar_title+(c.is_free?' (مجانية)':'');sel.appendChild(o)});
-  const tc=document.getElementById('tCourse');if(tc){tc.innerHTML='';COURSES.forEach(c=>{const o=document.createElement('option');o.textContent=c.en_title+' — '+c.ar_title;tc.appendChild(o)})}
+  fillCourseList(COURSES);
 }
+function fillCourseList(list){const dl=document.getElementById('tCourseList');if(!dl)return;dl.innerHTML='';(list||[]).forEach(c=>{const o=document.createElement('option');o.value=c.ar_title+' — '+c.en_title;dl.appendChild(o)})}
 function tgl(n,b){const el=document.getElementById('c'+n);const o=el.classList.toggle('open');b.textContent=o?'إخفاء ▴':'تفاصيل ▾'}
 function pick(n){const c=COURSES.find(x=>x.code===n);if(c)document.getElementById('regCourse').value=c.en_title+' — '+c.ar_title+(c.is_free?' (مجانية)':'')}
 
@@ -498,6 +501,7 @@ async function loadAdmin(){
     +'<div class="t"><b>'+esc(c.ar_title)+'</b><small>'+esc(c.en_title)+(c.is_free?' · مجانية':' · 150,000 د.ع')+(c.active?'':' · (مخفية)')+'</small></div>'
     +'<button class="btn btn-ghost sm" onclick="editCourse(\''+c.id+'\')">تعديل</button>'
     +'<button class="btn red sm" onclick="delCourse(\''+c.id+'\')">حذف</button></div>').join(''):'<p class="note">ماكو دورات بعد. اضغط «تعبئة الدورات الافتراضية».</p>';
+  fillCourseList(ADMINC);
 }
 async function seedDefaults(){
   const m=document.getElementById('cMsg');
@@ -676,6 +680,7 @@ function renderCert(t,lang){
   document.getElementById('certOv').classList.add('on');
   try{new QRCode(document.getElementById('certQr'),{text:verifyUrl,width:88,height:88,correctLevel:QRCode.CorrectLevel.M})}catch(e){}
 }
+function previewCert(lang){renderCert({full_name:(lang==='en'?'Trainee Full Name':'اسم المتدرب الكامل'),course:(lang==='en'?'Course Name':'اسم الدورة'),cert_serial:'ZYQ-'+new Date().getFullYear()+'-XXXXX',cert_issued_at:new Date().toISOString(),_golden:true},lang)}
 function printCert(){window.print()}
 function downloadCert(){
   const el=document.querySelector('#certWrap .cert');if(!el)return;
