@@ -186,7 +186,11 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:40px}
 .cert .cmeta{text-align:center;color:#9db2d6;font-size:.82rem}
 .cert .cqr{text-align:center}.cert .cqr>div{background:#fff;padding:6px;border-radius:8px;display:inline-block}.cert .cqr small{display:block;color:#9db2d6;font-size:.7rem;margin-top:4px}
 .cert.en{direction:ltr;font-family:var(--font-en)}
-@media print{body *{visibility:hidden}#certOv,#certOv *{visibility:visible}#certOv{position:absolute;inset:0;background:#fff;padding:0;overflow:visible}#certOv .bar{display:none}.cert{box-shadow:none}}
+.certpage{display:flex;justify-content:center;margin-bottom:20px}
+.batchbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(4,34,79,.5);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.batchbar .chk{display:flex;align-items:center;gap:6px;color:var(--silver);font-size:.9rem}
+.batchbar .chk input{width:17px;height:17px;accent-color:var(--accent)}
+@media print{body *{visibility:hidden}.ov.on,.ov.on *{visibility:visible}.ov.on{position:absolute;inset:0;background:#fff;padding:0;overflow:visible}.ov.on .bar{display:none}.cert{box-shadow:none}.certpage{page-break-after:always;margin:0}}
 @media (max-width:980px){.paths{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:860px){.courses,.fac{grid-template-columns:1fr}.paths{grid-template-columns:1fr}.about{grid-template-columns:1fr;gap:28px}.about .photo{max-width:320px;margin-inline:auto}.form{grid-template-columns:1fr}.foot{grid-template-columns:1fr;gap:26px}.navlinks{display:none}section{padding:60px 0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}html{scroll-behavior:auto}.btn,.course{transition:none}}
@@ -298,6 +302,15 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:40px}
   <div id="certWrap" style="display:flex;justify-content:center"></div>
 </div></div>
 
+<!-- batch certificates overlay -->
+<div class="ov" id="batchOv"><div class="inner" style="max-width:1020px">
+  <div class="bar">
+    <button class="btn btn-primary sm" onclick="window.print()">🖨️ طباعة الكل</button>
+    <button class="btn btn-ghost sm" onclick="closeOv('batchOv')">إغلاق</button>
+  </div>
+  <div id="batchWrap"></div>
+</div></div>
+
 <!-- verify overlay -->
 <div class="ov" id="verifyOv"><div class="inner" style="max-width:480px;margin-top:8vh">
   <div class="bar"><h2>تحقّق من شهادة</h2><button class="btn btn-ghost sm" onclick="closeOv('verifyOv')">إغلاق</button></div>
@@ -321,7 +334,7 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:40px}
 
 <!-- admin overlay -->
 <div class="ov" id="adminOv"><div class="inner">
-  <div class="bar"><h2>📊 لوحة تحكم ZYQ</h2><button class="btn btn-ghost sm" onclick="adminLogout()">خروج</button></div>
+  <div class="bar"><h2>📊 لوحة تحكم ZYQ <span style="font-size:.6rem;color:var(--muted);font-weight:400;vertical-align:middle">نسخة 2026.12.10-4</span></h2><button class="btn btn-ghost sm" onclick="adminLogout()">خروج</button></div>
   <div class="tabs">
     <button class="act" onclick="tab('tCourses',this)">الدورات</button>
     <button onclick="tab('tRegs',this)">المسجّلون</button>
@@ -359,6 +372,11 @@ footer{border-top:1px solid var(--line);padding:56px 0 40px;margin-top:40px}
     </div>
     <p class="msg" id="trMsg" style="text-align:right"></p>
     <p class="note" style="text-align:right">⭐ المتدرب المثالي = صاحب أعلى درجة بكل دورة (يُحدَّد تلقائياً).</p>
+    <div class="batchbar">
+      <label class="chk"><input type="checkbox" id="selAll" onclick="toggleAll(this)"> تحديد الكل</label>
+      <button class="btn btn-primary sm" onclick="printBatch('ar')">🖨️ طباعة شهادات المحددين (عربي)</button>
+      <button class="btn gold sm" onclick="printBatch('en')">🖨️ المحددين (إنجليزي)</button>
+    </div>
     <div class="alist" id="traineeList"></div>
   </div>
   <div class="pane" id="tSite">
@@ -606,7 +624,7 @@ async function loadTrainees(){
   Object.keys(groups).forEach(course=>{
     h+='<h3 style="text-align:right;color:var(--accent-3);font-size:1.05rem;margin:18px 0 8px">'+esc(course)+'</h3>';
     groups[course].forEach(t=>{
-      h+='<div class="arow"><div class="t"><b>'+esc(t.full_name)+(t._golden?' <span class="badge-gold">⭐ المتدرب المثالي</span>':'')+'</b>'
+      h+='<div class="arow"><input type="checkbox" class="tchk" value="'+t.id+'" style="width:18px;height:18px;flex:0 0 auto;accent-color:var(--accent)"><div class="t"><b>'+esc(t.full_name)+(t._golden?' <span class="badge-gold">⭐ المتدرب المثالي</span>':'')+'</b>'
         +'<small>الدرجة: '+esc(String(t.grade!=null?t.grade:'—'))+(t.cert_serial?' · شهادة: '+esc(t.cert_serial):'')+'</small></div>'
         +'<button class="btn btn-ghost sm" onclick="gradeTrainee(\''+t.id+'\')">الدرجة</button>'
         +'<button class="btn btn-primary sm" onclick="issueCert(\''+t.id+'\',\'ar\')">شهادة عربي</button>'
@@ -646,10 +664,10 @@ async function issueCert(id,lang){
     t.cert_serial=serial;}
   renderCert(t,lang);
 }
-function renderCert(t,lang){
-  CERT_LANG=lang;
+function verifyUrlFor(serial){return location.origin+location.pathname+'#verify?s='+encodeURIComponent(serial)}
+function fillQR(scope,serial){const q=scope.querySelector('.qrbox');if(!q)return;q.innerHTML='';try{new QRCode(q,{text:verifyUrlFor(serial),width:88,height:88,correctLevel:QRCode.CorrectLevel.M})}catch(e){q.textContent='QR'}}
+function certHTML(t,lang){
   const serial=t.cert_serial||newSerial();
-  const verifyUrl=location.origin+location.pathname+'#verify?s='+encodeURIComponent(serial);
   const d=t.cert_issued_at?new Date(t.cert_issued_at):new Date();
   const dateAr=d.toLocaleDateString('ar-EG-u-nu-latn',{year:'numeric',month:'long',day:'numeric'});
   const dateEn=d.toLocaleDateString('en-GB',{year:'numeric',month:'long',day:'numeric'});
@@ -664,7 +682,7 @@ function renderCert(t,lang){
       +(golden?'<div class="cstar">⭐ Outstanding Trainee — Highest Grade</div>':'')
       +'<div class="cfoot"><div class="sig"><div class="l"></div><b>Dr. Ahmed Adnan Al-Mhanna</b><small>Founder &amp; Director</small></div>'
       +'<div class="cmeta">Date: '+dateEn+'<br>Serial: '+esc(serial)+'</div>'
-      +'<div class="cqr"><div id="certQr"></div><small>Scan to verify</small></div></div></div>';
+      +'<div class="cqr"><div class="qrbox"></div><small>Scan to verify</small></div></div></div>';
   }else{
     inner='<div class="cert"><div class="wm"></div>'
       +'<div class="ctop"><span class="clogo"></span><div class="cbrand">ZYQ<small>زيك للذكاء الاصطناعي</small></div><span style="width:68px"></span></div>'
@@ -674,11 +692,16 @@ function renderCert(t,lang){
       +(golden?'<div class="cstar">⭐ المتدرب المثالي — صاحب أعلى درجة</div>':'')
       +'<div class="cfoot"><div class="sig"><div class="l"></div><b>م.د. أحمد عدنان المحنّا</b><small>المؤسس والمدير</small></div>'
       +'<div class="cmeta">التاريخ: '+dateAr+'<br>التسلسل: '+esc(serial)+'</div>'
-      +'<div class="cqr"><div id="certQr"></div><small>امسح للتحقق</small></div></div></div>';
+      +'<div class="cqr"><div class="qrbox"></div><small>امسح للتحقق</small></div></div></div>';
   }
-  document.getElementById('certWrap').innerHTML=inner;
+  return inner;
+}
+function renderCert(t,lang){
+  CERT_LANG=lang;
+  const wrap=document.getElementById('certWrap');
+  wrap.innerHTML=certHTML(t,lang);
   document.getElementById('certOv').classList.add('on');
-  try{new QRCode(document.getElementById('certQr'),{text:verifyUrl,width:88,height:88,correctLevel:QRCode.CorrectLevel.M})}catch(e){}
+  fillQR(wrap,t.cert_serial||newSerial());
 }
 function previewCert(lang){renderCert({full_name:(lang==='en'?'Trainee Full Name':'اسم المتدرب الكامل'),course:(lang==='en'?'Course Name':'اسم الدورة'),cert_serial:'ZYQ-'+new Date().getFullYear()+'-XXXXX',cert_issued_at:new Date().toISOString(),_golden:true},lang)}
 function printCert(){window.print()}
@@ -687,6 +710,17 @@ function downloadCert(){
   html2canvas(el,{scale:2,backgroundColor:null,useCORS:true}).then(cv=>{
     const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='ZYQ-Certificate-'+CERT_LANG+'.png';a.click();
   }).catch(e=>alert('تعذّر التحميل: '+e.message));
+}
+function toggleAll(cb){document.querySelectorAll('.tchk').forEach(c=>c.checked=cb.checked)}
+async function printBatch(lang){
+  const ids=[...document.querySelectorAll('.tchk:checked')].map(c=>c.value);
+  if(!ids.length){alert('حدّد متدرباً واحداً على الأقل من القائمة.');return}
+  const m=document.getElementById('trMsg');m.style.color='var(--muted)';m.textContent='⏳ جارٍ تجهيز '+ids.length+' شهادة...';
+  for(const id of ids){const t=TRAINEES.find(x=>x.id===id);if(t&&!t.cert_serial){const serial=newSerial();const {error}=await sb.from('trainees').update({cert_serial:serial,cert_issued_at:new Date().toISOString(),completed:true}).eq('id',id);if(!error)t.cert_serial=serial;}}
+  const wrap=document.getElementById('batchWrap');wrap.innerHTML='';
+  ids.forEach(id=>{const t=TRAINEES.find(x=>x.id===id);if(!t)return;const pg=document.createElement('div');pg.className='certpage';pg.innerHTML=certHTML(t,lang);wrap.appendChild(pg);fillQR(pg,t.cert_serial||newSerial());});
+  m.textContent='';document.getElementById('batchOv').classList.add('on');
+  setTimeout(()=>window.print(),400);
 }
 
 /* ===== public certificate verification ===== */
